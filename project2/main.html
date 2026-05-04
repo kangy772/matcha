@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hello</title>
+<link href="https://fonts.googleapis.com/css2?family=Konkhmer+Sleokchher&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: white;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+    font-family: 'Inter', sans-serif;
+    transition: background 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body.dark { background: #192D06; }
+  body.dark .hello-text { color: #e8f0d8; border-color: #97C980; }
+  body.dark .add-name-btn { border-color: #97C980; color: #97C980; }
+  body.dark .add-name-btn:hover { background: rgba(151,201,128,0.15); }
+  body.dark .info-btn { background: #2E7522; border-color: #40551D; color: #e8f0d8; }
+
+  /* Fixed 1366x768 canvas that scales to fit the viewport */
+  #canvas {
+    position: relative;
+    width: 1366px;
+    height: 768px;
+    transform-origin: center center;
+    flex-shrink: 0;
+  }
+
+  /* ========== TOGGLE SWITCH ========== */
+  .toggle-wrap {
+    position: absolute;
+    top: 6px;
+    left: 18px;
+    z-index: 100;
+  }
+  .toggle-input { display: none; }
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    width: 52px;
+    height: 22px;
+    background: #2E7522;
+    border-radius: 100px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.3s;
+  }
+  .toggle-knob {
+    position: absolute;
+    right: 3px;
+    width: 18px;
+    height: 18px;
+    background: #97C980;
+    border-radius: 50%;
+    transition: transform 0.3s;
+  }
+  .toggle-input:checked + .toggle-label .toggle-knob {
+    transform: translateX(-29px);
+  }
+
+  /* ========== CUPS — exact Figma px on 1366x768 canvas ========== */
+  .cup-btn {
+    position: absolute;
+    width: 174px;
+    height: 139px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .cup-btn:hover {
+    filter: brightness(1.15);
+    transform: scale(1.07);
+  }
+  .cup-btn:active {
+    transform: scale(0.95);
+  }
+
+  @keyframes float1 {
+    0%   { transform: rotate(-5deg) translate(0px, 0px); }
+    25%  { transform: rotate(-3deg) translate(8px, -12px); }
+    50%  { transform: rotate(-6deg) translate(-6px, -20px); }
+    75%  { transform: rotate(-4deg) translate(10px, -8px); }
+    100% { transform: rotate(-5deg) translate(0px, 0px); }
+  }
+  @keyframes float2 {
+    0%   { transform: rotate(-10deg) translate(0px, 0px); }
+    30%  { transform: rotate(-8deg) translate(12px, -15px); }
+    60%  { transform: rotate(-12deg) translate(-8px, -10px); }
+    100% { transform: rotate(-10deg) translate(0px, 0px); }
+  }
+  @keyframes float3 {
+    0%   { transform: rotate(8deg) translate(0px, 0px); }
+    35%  { transform: rotate(6deg) translate(-10px, -18px); }
+    65%  { transform: rotate(10deg) translate(6px, -8px); }
+    100% { transform: rotate(8deg) translate(0px, 0px); }
+  }
+  @keyframes float4 {
+    0%   { transform: rotate(4deg) translate(0px, 0px); }
+    40%  { transform: rotate(6deg) translate(10px, -14px); }
+    70%  { transform: rotate(3deg) translate(-8px, -6px); }
+    100% { transform: rotate(4deg) translate(0px, 0px); }
+  }
+  @keyframes float5 {
+    0%   { transform: rotate(-6deg) translate(0px, 0px); }
+    30%  { transform: rotate(-4deg) translate(-12px, -16px); }
+    60%  { transform: rotate(-8deg) translate(8px, -10px); }
+    100% { transform: rotate(-6deg) translate(0px, 0px); }
+  }
+
+  .cup-top    { left: 596px;  top: 80px;  animation: float1 6s ease-in-out infinite; }
+  .cup-left   { left: 115px;  top: 353px; animation: float2 7s ease-in-out infinite; }
+  .cup-right  { left: 1050px; top: 340px; animation: float3 5.5s ease-in-out infinite; }
+  .cup-btm-l  { left: 370px;  top: 600px; animation: float4 6.5s ease-in-out infinite; }
+  .cup-btm-r  { left: 820px;  top: 600px; animation: float5 7.5s ease-in-out infinite; }
+
+  /* ========== CENTER CONTENT ========== */
+  .center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .center-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    position: relative;
+  }
+
+  .hello-text {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 38px;
+    color: #192D06;
+    font-weight: 400;
+    overflow: hidden;
+    white-space: nowrap;
+    width: 0;
+    transition: color 0.3s;
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    animation: fadeIn 0.4s ease 1.5s forwards;
+    position: relative;
+  }
+
+  .btn-group .info-btn {
+    position: absolute;
+    right: -22px;
+    top: -16px;
+  }
+  @keyframes fadeIn {
+    to { opacity: 1; pointer-events: auto; }
+  }
+
+  .add-name-btn {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 15px;
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    border-radius: 100px;
+    padding: 6px 16px 6px 12px;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.2s, color 0.3s, border-color 0.3s;
+    line-height: 1;
+  }
+  .add-name-btn:hover { background: rgba(25,45,6,0.06); }
+
+  .plus-icon { font-size: 16px; line-height: 1; }
+
+  .info-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #97C980;
+    border: 1.5px solid #40551D;
+    color: #192D06;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s, color 0.3s;
+    flex-shrink: 0;
+  }
+  .info-btn:hover { background: #7db868; }
+
+  /* Name input */
+  .name-input-wrap {
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .name-input {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 38px;
+    color: #192D06;
+    border: none;
+    border-bottom: 2px solid #192D06;
+    outline: none;
+    background: transparent;
+    width: 200px;
+    transition: color 0.3s, border-color 0.3s;
+  }
+  body.dark .name-input {
+    color: #e8f0d8;
+    border-bottom-color: #97C980;
+  }
+  .name-input::placeholder {
+    color: #97C980;
+    opacity: 0.7;
+  }
+
+  /* Typed name */
+  .name-text {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 38px;
+    color: #192D06;
+    font-weight: 400;
+    display: none;
+    transition: color 0.3s;
+    animation: fadeIn 0.4s ease forwards;
+  }
+  body.dark .name-text { color: #e8f0d8; }
+
+  .confirm-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #2E7522;
+    border: none;
+    color: #e8f0d8;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .confirm-btn:hover { background: #40551D; transform: scale(1.1); }
+
+  .info-box {
+    display: none;
+    position: absolute;
+    bottom: 30px;
+    left: 270px;
+    transform: none;
+    width: 480px;
+    background: #D9D9D9;
+    border-radius: 16px;
+    padding: 24px 26px;
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 14px;
+    font-weight: 400;
+    color: #192D06;
+    line-height: 24px;
+    z-index: 200;
+    word-wrap: break-word;
+    white-space: normal;
+    overflow: visible;
+    animation: fadeIn 0.2s ease forwards;
+  }
+
+  .subtitle {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 15px;
+    font-weight: 400;
+    color: #192D06;
+    text-align: center;
+    line-height: 1.5;
+    white-space: nowrap;
+    transition: color 0.3s;
+    display: none;
+  }
+  body.dark .subtitle { color: #e8f0d8; }
+
+  /* ========== WHISK PAGE ========== */
+  #whiskPage {
+    display: none;
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+    background: white;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding-bottom: 20px;
+    padding-top: 60px;
+    transition: background 0.3s;
+  }
+  body.dark #whiskPage { background: #192D06; }
+
+  .whisk-title {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 30px;
+    color: #192D06;
+    font-weight: 400;
+    text-align: center;
+    transition: color 0.3s;
+    margin-bottom: -10px;
+    flex-shrink: 0;
+    contain: layout;
+  }
+  body.dark .whisk-title { color: #e8f0d8; }
+
+  .whisk-subtitle {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 18px;
+    color: #192D06;
+    font-weight: 400;
+    text-align: center;
+    white-space: nowrap;
+    transition: color 0.3s;
+    flex-shrink: 0;
+    contain: layout;
+  }
+  body.dark .whisk-subtitle { color: #e8f0d8; }
+
+  .whisk-hint {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 18px;
+    color: #649D40;
+    font-weight: 400;
+    animation: pulse 1.2s ease-in-out infinite;
+    margin-top: 8px;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .whisk-img-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    width: 340px;
+    height: 340px;
+    margin-top: 60px;
+    margin-bottom: 40px;
+  }
+  .whisk-img-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .whisk-img-btn img { display: block; }
+
+
+  .whisk-progress-wrap {
+    width: 340px;
+    height: 12px;
+    background: #e0e0e0;
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  body.dark .whisk-progress-wrap { background: #2a3d18; }
+
+  .whisk-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #649D40;
+    border-radius: 100px;
+    transition: width 0.15s ease;
+  }
+
+  .whisk-counter {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 18px;
+    color: #192D06;
+    transition: color 0.3s;
+  }
+  body.dark .whisk-counter { color: #e8f0d8; }
+
+  .earn-stamp-btn {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    animation: fadeIn 0.5s ease forwards;
+  }
+  .earn-stamp-btn img {
+    height: 32px;
+    object-fit: contain;
+  }
+
+  /* Stamp animation */
+  @keyframes stampDrop {
+    0%   { transform: scale(2.5) rotate(-15deg); opacity: 0; }
+    40%  { transform: scale(0.9) rotate(3deg); opacity: 1; }
+    60%  { transform: scale(1.05) rotate(-1deg); }
+    80%  { transform: scale(0.97) rotate(0deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .cup-btn.stamped {
+    animation: stampDrop 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards !important;
+  }
+
+  /* ========== CONGRATULATIONS OVERLAY ========== */
+  #allStampsOverlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+    background: rgba(255,255,255,0.95);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    gap: 16px;
+  }
+  #allStampsOverlay.show {
+    display: flex;
+  }
+  .congrats-title {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 42px;
+    color: #192D06;
+    text-align: center;
+    animation: congratsPop 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+    text-shadow: 0 0 20px #97C980;
+  }
+  .congrats-sub {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 20px;
+    color: #2E7522;
+    text-align: center;
+  }
+  .congrats-close-btn {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 15px;
+    color: #192D06;
+    background: #97C980;
+    border: none;
+    border-radius: 100px;
+    padding: 8px 24px;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: background 0.2s;
+  }
+  .congrats-close-btn:hover { background: #649D40; }
+  #fireworksCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+    pointer-events: none;
+  }
+  @keyframes congratsPop {
+    0%   { transform: scale(0.3); opacity: 0; }
+    60%  { transform: scale(1.1); opacity: 1; }
+    80%  { transform: scale(0.95); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ========== CATCH GAME PAGE ========== */
+  #catchPage {
+    display: none;
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+    background: white;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  body.dark #catchPage { background: #192D06; }
+
+  #catchCanvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+  }
+
+  .catch-ui {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    pointer-events: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 28px 60px;
+  }
+
+  .catch-title {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 18px;
+    color: #192D06;
+    white-space: nowrap;
+    transition: color 0.3s;
+  }
+  body.dark .catch-title { color: #e8f0d8; }
+
+  .catch-stat {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 14px;
+    color: #192D06;
+    transition: color 0.3s;
+  }
+  body.dark .catch-stat { color: #e8f0d8; }
+
+  .catch-lives {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .catch-heart {
+    font-size: 16px;
+    transition: opacity 0.3s;
+  }
+
+  .catch-overlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(255,255,255,0.92);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    z-index: 10;
+  }
+  body.dark .catch-overlay { background: rgba(25,45,6,0.92); }
+
+  .catch-overlay-title {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 26px;
+    color: #192D06;
+    text-align: center;
+    transition: color 0.3s;
+    margin-bottom: 3px;
+  }
+  body.dark .catch-overlay-title { color: #e8f0d8; }
+
+  .catch-overlay-sub {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 13px;
+    color: #649D40;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .catch-btn {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 14px;
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    border-radius: 100px;
+    padding: 5px 16px;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background 0.2s;
+  }
+  .catch-btn:hover { background: rgba(25,45,6,0.08); }
+  body.dark .catch-btn { color: #e8f0d8; border-color: #e8f0d8; }
+
+  
+  /* ========== RECIPE PAGE ========== */
+  #recipePage {
+    display: none;
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+    background: white;
+    overflow: hidden;
+    transition: background 0.3s;
+    font-family: 'Konkhmer Sleokchher', serif;
+  }
+  body.dark #recipePage { background: #192D06; }
+
+  .recipe-title {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 26px;
+    color: #192D06;
+    white-space: nowrap;
+    transition: color 0.3s;
+  }
+  body.dark .recipe-title { color: #e8f0d8; }
+
+  /* Ingredients bar */
+  .recipe-ingredients {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .recipe-ing-tag {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 11px;
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    border-radius: 100px;
+    padding: 3px 12px;
+    transition: background 0.3s, color 0.3s;
+  }
+  .recipe-ing-tag.used {
+    background: #192D06;
+    color: white;
+  }
+  body.dark .recipe-ing-tag { color: #e8f0d8; border-color: #97C980; }
+  body.dark .recipe-ing-tag.used { background: #97C980; color: #192D06; }
+
+  /* Step card */
+  .recipe-card {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 560px;
+    text-align: center;
+    display: none;
+  }
+  .recipe-card.active { display: block; }
+
+  .recipe-step-num {
+    font-size: 11px;
+    color: #649D40;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .recipe-step-title {
+    font-size: 30px;
+    color: #192D06;
+    margin-bottom: 10px;
+    transition: color 0.3s;
+  }
+  body.dark .recipe-step-title { color: #e8f0d8; }
+
+  .recipe-step-desc {
+    font-size: 13px;
+    color: #192D06;
+    line-height: 1.7;
+    margin-bottom: 28px;
+    opacity: 0.8;
+    transition: color 0.3s;
+  }
+  body.dark .recipe-step-desc { color: #e8f0d8; }
+
+  /* Action buttons - all pill shaped */
+  .recipe-action-btn {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 100px;
+    padding: 8px 28px;
+  }
+
+  .btn-sift {
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    background: transparent;
+  }
+  .btn-sift:hover { background: #192D06; color: white; }
+
+  .btn-water {
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    background: transparent;
+  }
+  .btn-water:hover { background: #192D06; color: white; }
+
+  .btn-whisk {
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    background: transparent;
+  }
+  .btn-whisk:hover { background: #192D06; color: white; }
+
+  .btn-milk {
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    background: transparent;
+  }
+  .btn-milk:hover { background: #192D06; color: white; }
+
+  .btn-done {
+    color: #192D06;
+    border: 1.5px solid #192D06;
+    background: transparent;
+  }
+  .btn-done:hover { background: #192D06; color: white; }
+
+  /* Progress dots */
+  .recipe-dots {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+  }
+  .recipe-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #e0e0e0;
+    transition: background 0.3s;
+  }
+  .recipe-dot.done { background: #192D06; }
+  body.dark .recipe-dot.done { background: #97C980; }
+
+  /* Feedback flash */
+  .recipe-feedback {
+    position: absolute;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 12px;
+    color: #649D40;
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+  .recipe-feedback.show { opacity: 1; }
+
+  /* Win overlay */
+  #recipeWinOverlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255,255,255,0.94);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  body.dark #recipeWinOverlay { background: rgba(25,45,6,0.94); }
+
+  .recipe-win-title {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 28px;
+    color: #192D06;
+    margin-bottom: 4px;
+    transition: color 0.3s;
+  }
+  body.dark .recipe-win-title { color: #e8f0d8; }
+
+  .recipe-win-sub {
+    font-family: 'Konkhmer Sleokchher', serif;
+    font-size: 13px;
+    color: #649D40;
+    margin-bottom: 18px;
+  }
+
+  .btn-optional {
+    font-size: 11px;
+    color: #649D40;
+    background: transparent;
+    border: 1.5px dashed #649D40;
+    border-radius: 100px;
+    padding: 4px 14px;
+  }
+  .btn-optional:hover { background: rgba(100,157,64,0.08); }
+  .btn-optional.revealed { background: rgba(100,157,64,0.12); }
+
+  /* ========== MIX YOUR MATCHA PAGE ========== */
+  #mixPage {
+    display: none;
+    position: absolute;
+    top: 0; left: 0;
+    width: 1366px;
+    height: 768px;
+    background: white;
+    overflow: hidden;
+    transition: background 0.3s;
+    font-family: 'Konkhmer Sleokchher', serif;
+  }
+  body.dark #mixPage { background: #192D06; }
+  .mix-title {
+    position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+    font-size: 24px; color: #192D06; white-space: nowrap; transition: color 0.3s;
+  }
+  body.dark .mix-title { color: #e8f0d8; }
+  .mix-sub {
+    position: absolute; top: 68px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #649D40; white-space: nowrap;
+  }
+  #mixCupCanvas {
+    position: absolute; left: 260px; top: 50%; transform: translateY(-50%);
+  }
+  .mix-ingredients {
+    position: absolute; right: 80px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 12px; width: 340px;
+  }
+  .mix-ing {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 13px; color: #192D06; cursor: pointer;
+    transition: opacity 0.3s, transform 0.1s, background 0.2s;
+    background: transparent; border: 1.5px solid transparent;
+    border-radius: 100px; padding: 4px 12px 4px 4px; font-family: 'Konkhmer Sleokchher', serif;
+    text-align: left;
+  }
+  .mix-ing:hover { background: rgba(25,45,6,0.05); }
+  body.dark .mix-ing { color: #e8f0d8; }
+  .mix-ing.added { border-color: #649D40; background: rgba(100,157,64,0.1); }
+  .mix-ing-icon {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0; border: 2px solid rgba(25,45,6,0.1);
+  }
+  .mix-done-btn {
+    position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%);
+    font-family: 'Konkhmer Sleokchher', serif; font-size: 14px;
+    color: #192D06; border: 1.5px solid #192D06; border-radius: 100px;
+    padding: 8px 32px; background: transparent; cursor: pointer;
+    transition: background 0.2s, opacity 0.3s; opacity: 0; pointer-events: none;
+  }
+  .mix-done-btn.visible { opacity: 1; pointer-events: auto; }
+  .mix-done-btn:hover { background: rgba(25,45,6,0.08); }
+  body.dark .mix-done-btn { color: #e8f0d8; border-color: #e8f0d8; }
+  #mixCupCanvas.drag-over { filter: brightness(1.08); }
+  .mix-overlay {
+    display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255,255,255,0.94); flex-direction: column;
+    align-items: center; justify-content: center; z-index: 10; gap: 0;
+  }
+  body.dark .mix-overlay { background: rgba(25,45,6,0.94); }
+  .mix-overlay-title { font-size: 28px; color: #192D06; margin-bottom: 4px; transition: color 0.3s; }
+  body.dark .mix-overlay-title { color: #e8f0d8; }
+  .mix-overlay-sub { font-size: 13px; color: #649D40; margin-bottom: 18px; }
+  .mix-btn {
+    font-family: 'Konkhmer Sleokchher', serif; font-size: 13px;
+    color: #192D06; border: 1.5px solid #192D06; border-radius: 100px;
+    padding: 5px 18px; background: transparent; cursor: pointer; transition: background 0.2s;
+  }
+  .mix-btn:hover { background: rgba(25,45,6,0.08); }
+  body.dark .mix-btn { color: #e8f0d8; border-color: #e8f0d8; }
+
+  .toggle-info-btn {
+    position: absolute;
+    top: -10px;
+    right: -26px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #97C980;
+    border: 1.5px solid #40551D;
+    color: #192D06;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 101;
+    animation: blinkToggleI 3s ease-in-out infinite;
+  }
+  @keyframes blinkToggleI {
+    0%, 80%, 100% { opacity: 1; }
+    40% { opacity: 0.2; }
+  }
+  .toggle-info-box {
+    display: none;
+    position: absolute;
+    top: 30px;
+    left: 0;
+    z-index: 200;
+    animation: fadeIn 0.2s ease forwards;
+  }
+  .toggle-wrap {
+    display: inline-block;
+  }
+
+  /* ========== TRIVIA PAGE ========== */
+  #triviaPage {
+    display: none; position: absolute; top: 0; left: 0;
+    width: 1366px; height: 768px; background: white;
+    overflow: hidden; transition: background 0.3s;
+    font-family: 'Konkhmer Sleokchher', serif;
+  }
+  body.dark #triviaPage { background: #192D06; }
+  .trivia-title {
+    position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+    font-size: 24px; color: #192D06; white-space: nowrap; transition: color 0.3s;
+  }
+  body.dark .trivia-title { color: #e8f0d8; }
+  .trivia-progress {
+    position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #649D40; white-space: nowrap;
+  }
+  .trivia-card {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -48%);
+    width: 700px; text-align: center; display: none;
+  }
+  .trivia-card.active { display: block; }
+  .trivia-question {
+    font-size: 20px; color: #192D06; line-height: 1.6; margin-bottom: 32px; transition: color 0.3s;
+  }
+  body.dark .trivia-question { color: #e8f0d8; }
+  .trivia-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .trivia-ans-btn {
+    font-family: 'Konkhmer Sleokchher', serif; font-size: 13px;
+    color: #192D06; border: 1.5px solid #192D06; border-radius: 100px;
+    padding: 12px 20px; background: transparent; cursor: pointer;
+    transition: background 0.2s, color 0.2s; line-height: 1.5;
+  }
+  .trivia-ans-btn:hover:not(:disabled) { background: rgba(25,45,6,0.06); }
+  .trivia-ans-btn.correct { background: #649D40; color: white; border-color: #649D40; }
+  .trivia-ans-btn.wrong { background: #d95555; color: white; border-color: #d95555; }
+  body.dark .trivia-ans-btn { color: #e8f0d8; border-color: #97C980; }
+  .trivia-feedback {
+    margin-top: 16px; font-size: 12px; color: #649D40; min-height: 18px; opacity: 0; transition: opacity 0.3s;
+  }
+  .trivia-feedback.show { opacity: 1; }
+  .trivia-dots {
+    position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px;
+  }
+  .trivia-dot { width: 8px; height: 8px; border-radius: 50%; background: #e0e0e0; transition: background 0.3s; }
+  .trivia-dot.correct { background: #649D40; }
+  .trivia-dot.wrong { background: #d95555; }
+  .trivia-overlay {
+    display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255,255,255,0.94); flex-direction: column;
+    align-items: center; justify-content: center; z-index: 10; gap: 0;
+  }
+  body.dark .trivia-overlay { background: rgba(25,45,6,0.94); }
+  .trivia-overlay-title { font-size: 28px; color: #192D06; margin-bottom: 4px; transition: color 0.3s; }
+  body.dark .trivia-overlay-title { color: #e8f0d8; }
+  .trivia-overlay-sub { font-size: 13px; color: #649D40; margin-bottom: 18px; }
+  .trivia-btn {
+    font-family: 'Konkhmer Sleokchher', serif; font-size: 13px;
+    color: #192D06; border: 1.5px solid #192D06; border-radius: 100px;
+    padding: 5px 18px; background: transparent; cursor: pointer; transition: background 0.2s;
+  }
+  .trivia-btn:hover { background: rgba(25,45,6,0.08); }
+  body.dark .trivia-btn { color: #e8f0d8; border-color: #e8f0d8; }
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <!-- Toggle Switch -->
+  <div class="toggle-wrap">
+    <input type="checkbox" id="darkToggle" class="toggle-input">
+    <label for="darkToggle" class="toggle-label">
+      <span class="toggle-knob"></span>
+    </label>
+    <button class="toggle-info-btn" id="toggleInfoBtn">i</button>
+    <div class="toggle-info-box" id="toggleInfoBox"></div>
+  </div>
+
+  <!-- 5 cups as buttons (clockwise: left=1, top=2, right=3, btm-r=4, btm-l=5) -->
+  <button class="cup-btn cup-left"  data-cup="1" title="Cup 1"></button>
+  <button class="cup-btn cup-top"   data-cup="2" title="Cup 2"></button>
+  <button class="cup-btn cup-right" data-cup="3" title="Cup 3"></button>
+  <button class="cup-btn cup-btm-r" data-cup="4" title="Cup 4"></button>
+  <button class="cup-btn cup-btm-l" data-cup="5" title="Cup 5"></button>
+
+  <!-- Center greeting -->
+  <div class="center">
+    <div class="center-row">
+      <span class="hello-text">hello,</span>
+      <div class="btn-group" id="btnGroup">
+        <button class="add-name-btn" id="addNameBtn">
+          <span class="plus-icon">+</span> add name
+        </button>
+        <button class="info-btn">i</button>
+      </div>
+      <!-- Input shown when clicking add name — stays inline -->
+      <div class="name-input-wrap" id="nameInputWrap">
+        <input class="name-input" id="nameInput" type="text" placeholder="your name...">
+        <button class="confirm-btn" id="confirmBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e8f0d8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="18" y2="12"/>
+            <polyline points="12 6 18 12 12 18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <p class="subtitle">welcome to matcha world!! complete all tasks to collect every stamp and earn a free matcha.</p>
+    <!-- Info tooltip -->
+    <div class="info-box" id="infoBox">
+      The “+ add” button originates from early graphical user interface conventions in the 1980s, particularly with systems like Xerox Star and later Apple Macintosh System Software. The plus symbol became more widely associated with “add/create” actions through the 1990s–2000s, as interfaces moved toward visual shorthand. Today, it is a standardized and widely recognized cue for creating new content.
+    </div>
+
+
+    <!-- Typed name shown after confirm -->
+
+  <p class="subtitle">welcome to matcha world!! complete all tasks to collect every stamp and earn a free matcha.</p>
+  </div>
+
+
+  <!-- ===== WHISK PAGE ===== -->
+  <div id="whiskPage">
+    <div class="whisk-title">whisk your matcha!</div>
+    <div class="whisk-subtitle">click rapidly to whisk your matcha to perfect froth. hit 100% to earn your stamp.</div>
+    <div class="whisk-hint" id="whiskHint">click to whisk</div>
+    <button class="whisk-img-btn" id="whiskBtn">
+      <img src="whiskmatcha.png" alt="matcha whisk">
+    </button>
+
+    <div class="whisk-progress-wrap">
+      <div class="whisk-progress-bar" id="whiskBar"></div>
+    </div>
+    <div class="whisk-counter" id="whiskCounter">0/50</div>
+    <button class="earn-stamp-btn" id="earnStampBtn">
+       <img src="earnmystamp.png" alt="earnmystamp">
+    </button>
+  </div>
+
+
+  <!-- ===== CATCH GAME PAGE ===== -->
+  <div id="catchPage">
+    <canvas id="catchCanvas"></canvas>
+
+    <!-- HUD -->
+    <div class="catch-ui">
+      <div class="catch-stat">caught: <span id="catchScore">0</span>/15</div>
+      <div class="catch-title">catch the matcha!</div>
+      <div class="catch-lives">
+        
+      </div>
+    </div>
+
+    <!-- Start overlay -->
+    <div class="catch-overlay" id="catchStartOverlay" style="display:flex;">
+      <div class="catch-overlay-title">catch the matcha!</div>
+      <div class="catch-overlay-sub">move your cup to catch 15 drops of matcha. use mouse!</div>
+      <button class="catch-btn" id="catchStartBtn">start!</button>
+    </div>
+
+    <!-- Win overlay -->
+    <div class="catch-overlay" id="catchWinOverlay">
+      <div class="catch-overlay-title">you did it!</div>
+      <div class="catch-overlay-sub">15 drops caught! your stamp is ready.</div>
+      <button class="catch-btn" id="catchEarnBtn" style="border:none;padding:0;background:none;">
+        <img id="catchStampImg" style="height:32px;object-fit:contain;" alt="earn my stamp">
+      </button>
+    </div>
+
+    <!-- Lose overlay -->
+    <div class="catch-overlay" id="catchLoseOverlay">
+      <div class="catch-overlay-title">so close! try again?</div>
+      <div class="catch-overlay-sub">the matcha got away...</div>
+      <button class="catch-btn" id="catchRetryBtn">try again</button>
+    </div>
+  </div>
+
+
+  <!-- ===== RECIPE PAGE ===== -->
+  <div id="recipePage">
+    <div class="recipe-title">how to make a matcha latte</div>
+
+    <!-- Ingredients -->
+    <div class="recipe-ingredients">
+      <span class="recipe-ing-tag" id="ing-water">hot water 80°c</span>
+      <span class="recipe-ing-tag" id="ing-chasen">chasen</span>
+      <span class="recipe-ing-tag" id="ing-matcha">matcha 3.5g</span>
+      <span class="recipe-ing-tag" id="ing-milk">milk 120ml</span>
+      <span class="recipe-ing-tag" id="ing-ice">ice (optional)</span>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="recipe-card active" id="step1">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Thermometer -->
+  <rect x="54" y="10" width="12" height="50" rx="6" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <circle cx="60" cy="65" r="10" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <circle cx="60" cy="65" r="6" fill="#649D40"/>
+  <rect x="57" y="30" width="6" height="35" rx="3" fill="#649D40">
+    <animate attributeName="height" from="0" to="35" dur="1.5s" repeatCount="indefinite"/>
+    <animate attributeName="y" from="65" to="30" dur="1.5s" repeatCount="indefinite"/>
+  </rect>
+  <!-- Lines indicating heat -->
+  <line x1="72" y1="20" x2="80" y2="20" stroke="#649D40" stroke-width="2" stroke-linecap="round" opacity="0">
+    <animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="0.2s" repeatCount="indefinite"/>
+  </line>
+  <line x1="72" y1="30" x2="82" y2="30" stroke="#649D40" stroke-width="2" stroke-linecap="round" opacity="0">
+    <animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="0.5s" repeatCount="indefinite"/>
+  </line>
+  <line x1="72" y1="40" x2="78" y2="40" stroke="#649D40" stroke-width="2" stroke-linecap="round" opacity="0">
+    <animate attributeName="opacity" values="0;1;0" dur="1.5s" begin="0.8s" repeatCount="indefinite"/>
+  </line>
+  <text x="60" y="95" text-anchor="middle" font-size="9" fill="#192D06" font-family="sans-serif">80°C</text>
+</svg></div>
+      <div class="recipe-step-num">step 1 of 7</div>
+      <div class="recipe-step-title">heat the water</div>
+      <div class="recipe-step-desc">Heat water to 80°C (176°F).</div>
+      <button class="recipe-action-btn btn-sift" onclick="recipeNext(1, 'ing-water', 'water heated!')">ready →</button>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="recipe-card" id="step2">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Bowl -->
+  <ellipse cx="60" cy="78" rx="36" ry="12" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <path d="M24 78 Q24 95 60 95 Q96 95 96 78" fill="#BCE2E8" stroke="#192D06" stroke-width="2.5"/>
+  <!-- Chasen handle -->
+  <rect x="55" y="20" width="10" height="30" rx="3" fill="#192D06">
+    <animateTransform attributeName="transform" type="rotate" values="-15 60 55;15 60 55;-15 60 55" dur="1.2s" repeatCount="indefinite"/>
+  </rect>
+  <!-- Bristles -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-15 60 55;15 60 55;-15 60 55" dur="1.2s" repeatCount="indefinite"/>
+    <line x1="52" y1="48" x2="48" y2="68" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="55" y1="50" x2="52" y2="70" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="58" y1="50" x2="57" y2="71" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="62" y1="50" x2="63" y2="71" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="65" y1="50" x2="68" y2="70" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="68" y1="48" x2="72" y2="68" stroke="#192D06" stroke-width="1.5"/>
+  </g>
+  <!-- ripple in bowl -->
+  <ellipse cx="60" cy="85" rx="18" ry="4" fill="none" stroke="#6797A2" stroke-width="1.5" opacity="0">
+    <animate attributeName="opacity" values="0;0.8;0" dur="1.2s" repeatCount="indefinite"/>
+    <animate attributeName="rx" values="5;18;5" dur="1.2s" repeatCount="indefinite"/>
+  </ellipse>
+</svg></div>
+      <div class="recipe-step-num">step 2 of 7</div>
+      <div class="recipe-step-title">soak the chasen</div>
+      <div class="recipe-step-desc">Soak the chasen (bamboo whisk) in warm water for about 1 minute to soften the bristles and prevent breakage.</div>
+      <button class="recipe-action-btn btn-water" onclick="recipeNext(2, 'ing-chasen', 'chasen soaked!')">soaked →</button>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="recipe-card" id="step3">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Sieve / strainer -->
+  <path d="M30 25 Q60 18 90 25" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <line x1="30" y1="25" x2="25" y2="38" stroke="#192D06" stroke-width="2.5"/>
+  <line x1="90" y1="25" x2="95" y2="38" stroke="#192D06" stroke-width="2.5"/>
+  <path d="M25 38 Q60 45 95 38" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <!-- sieve holes -->
+  <circle cx="45" cy="32" r="2" fill="#192D06" opacity="0.3"/>
+  <circle cx="55" cy="30" r="2" fill="#192D06" opacity="0.3"/>
+  <circle cx="65" cy="30" r="2" fill="#192D06" opacity="0.3"/>
+  <circle cx="75" cy="32" r="2" fill="#192D06" opacity="0.3"/>
+  <circle cx="60" cy="35" r="2" fill="#192D06" opacity="0.3"/>
+  <!-- Matcha dots falling -->
+  <circle cx="50" cy="50" r="2.5" fill="#649D40" opacity="0">
+    <animate attributeName="cy" values="45;75" dur="1s" repeatCount="indefinite" begin="0s"/>
+    <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0s"/>
+  </circle>
+  <circle cx="60" cy="50" r="2.5" fill="#649D40" opacity="0">
+    <animate attributeName="cy" values="45;75" dur="1s" repeatCount="indefinite" begin="0.3s"/>
+    <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0.3s"/>
+  </circle>
+  <circle cx="70" cy="50" r="2.5" fill="#649D40" opacity="0">
+    <animate attributeName="cy" values="45;75" dur="1s" repeatCount="indefinite" begin="0.6s"/>
+    <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" begin="0.6s"/>
+  </circle>
+  <!-- Bowl -->
+  <ellipse cx="60" cy="82" rx="30" ry="9" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <path d="M30 82 Q30 96 60 96 Q90 96 90 82" fill="#BCE2E8" stroke="#192D06" stroke-width="2.5"/>
+</svg></div>
+      <div class="recipe-step-num">step 3 of 7</div>
+      <div class="recipe-step-title">sift the matcha</div>
+      <div class="recipe-step-desc">Sift 3.5 g of matcha into a bowl to remove clumps.</div>
+      <button class="recipe-action-btn btn-sift" onclick="recipeNext(3, 'ing-matcha', 'matcha sifted!')">sifted →</button>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="recipe-card" id="step4">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Kettle tilted -->
+  <g transform="rotate(-30 75 30)">
+    <ellipse cx="75" cy="38" rx="20" ry="16" fill="#192D06"/>
+    <rect x="68" y="22" width="14" height="8" rx="4" fill="#192D06"/>
+    <circle cx="75" cy="22" r="3" fill="#649D40"/>
+    <path d="M92 35 Q102 35 100 42" fill="none" stroke="#192D06" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- Water drop -->
+  <path d="M68 52 Q65 58 68 63 Q71 68 74 63 Q77 58 74 52 Q71 47 68 52Z" fill="#BCE2E8" opacity="0">
+    <animate attributeName="opacity" values="0;1;0" dur="1.2s" repeatCount="indefinite"/>
+    <animate attributeName="transform" values="translate(0,0);translate(0,10)" dur="1.2s" repeatCount="indefinite"/>
+  </path>
+  <!-- Bowl -->
+  <ellipse cx="45" cy="82" rx="28" ry="9" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <path d="M17 82 Q17 96 45 96 Q73 96 73 82" fill="#BCE2E8" stroke="#192D06" stroke-width="2.5"/>
+  <!-- water level ripple -->
+  <ellipse cx="45" cy="88" rx="16" ry="3" fill="#BCE2E8" opacity="0.7">
+    <animate attributeName="ry" values="1;5;1" dur="1.2s" repeatCount="indefinite"/>
+  </ellipse>
+</svg></div>
+      <div class="recipe-step-num">step 4 of 7</div>
+      <div class="recipe-step-title">add 20ml hot water</div>
+      <div class="recipe-step-desc">Add 20 ml of hot water.</div>
+      <button class="recipe-action-btn btn-water" onclick="recipeNext(4, 'ing-water', 'water added!')">poured →</button>
+      <div style="margin-top:12px;">
+        <button class="recipe-action-btn btn-optional" id="sweetenerBtn" onclick="toggleSweetener()">+ optional: add sweetener</button>
+        <div id="sweetenerReveal" style="display:none;margin-top:10px;font-family:'Konkhmer Sleokchher',serif;font-size:12px;color:#649D40;line-height:1.6;">Optional: add your preferred sweetener at this stage.</div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="recipe-card" id="step5">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Bowl -->
+  <ellipse cx="60" cy="78" rx="36" ry="12" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <path d="M24 78 Q24 95 60 95 Q96 95 96 78" fill="#BCE2E8" stroke="#192D06" stroke-width="2.5"/>
+  <!-- W motion path -->
+  <path d="M32 84 L40 74 L48 84 L56 74 L64 84 L72 74 L80 84" fill="none" stroke="#649D40" stroke-width="2" stroke-linecap="round" stroke-dasharray="80" stroke-dashoffset="80">
+    <animate attributeName="stroke-dashoffset" values="80;0;80" dur="1.5s" repeatCount="indefinite"/>
+  </path>
+  <!-- Chasen -->
+  <rect x="55" y="15" width="10" height="28" rx="3" fill="#192D06">
+    <animateTransform attributeName="transform" type="translate" values="-12 0;12 0;-12 0" dur="1.5s" repeatCount="indefinite"/>
+  </rect>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="-12 0;12 0;-12 0" dur="1.5s" repeatCount="indefinite"/>
+    <line x1="52" y1="41" x2="49" y2="60" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="55" y1="43" x2="53" y2="62" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="58" y1="43" x2="58" y2="63" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="62" y1="43" x2="62" y2="63" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="65" y1="43" x2="67" y2="62" stroke="#192D06" stroke-width="1.5"/>
+    <line x1="68" y1="41" x2="71" y2="60" stroke="#192D06" stroke-width="1.5"/>
+  </g>
+</svg></div>
+      <div class="recipe-step-num">step 5 of 7</div>
+      <div class="recipe-step-title">whisk it!</div>
+      <div class="recipe-step-desc">Whisk briskly in a "W" or "M" motion (not circular) until smooth and lightly foamy. Aim for a fine microfoam with no visible clumps.</div>
+      <button class="recipe-action-btn btn-whisk" onclick="recipeNext(5, 'ing-chasen', 'whisked to froth!')">whisked →</button>
+    </div>
+
+    <!-- Step 6 -->
+    <div class="recipe-card" id="step6">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Milk jug -->
+  <rect x="72" y="15" width="28" height="38" rx="4" fill="#DEDACD" stroke="#192D06" stroke-width="2"/>
+  <polygon points="72,15 86,8 100,15" fill="#DEDACD" stroke="#192D06" stroke-width="2"/>
+  <!-- milk stream -->
+  <line x1="64" y1="38" x2="56" y2="56" stroke="#DEDACD" stroke-width="3" stroke-linecap="round" opacity="0">
+    <animate attributeName="opacity" values="0;1;1;0" dur="1.2s" repeatCount="indefinite"/>
+  </line>
+  <!-- Bowl -->
+  <ellipse cx="40" cy="78" rx="30" ry="10" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <path d="M10 78 Q10 94 40 94 Q70 94 70 78" fill="#70892E" stroke="#192D06" stroke-width="2.5"/>
+  <!-- milk level animating -->
+  <ellipse cx="40" cy="82" rx="18" ry="3" fill="#DEDACD" opacity="0.9">
+    <animate attributeName="ry" values="0;5" dur="1.2s" repeatCount="indefinite"/>
+  </ellipse>
+</svg></div>
+      <div class="recipe-step-num">step 6 of 7</div>
+      <div class="recipe-step-title">add the milk</div>
+      <div class="recipe-step-desc">Add 120 ml of milk (whole, skim, almond, soy, etc.), adjusting to taste.</div>
+      <button class="recipe-action-btn btn-milk" onclick="recipeNext(6, 'ing-milk', 'milk added!')">poured →</button>
+    </div>
+
+    <!-- Step 7 -->
+    <div class="recipe-card" id="step7">
+      <div style="display:flex;justify-content:center;margin-bottom:10px;"><svg width="120" height="100" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Glass -->
+  <rect x="30" y="25" width="40" height="65" rx="4" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <!-- milk bottom half -->
+  <rect x="31" y="57" width="38" height="32" rx="0 0 3 3" fill="#DEDACD"/>
+  <!-- matcha top 1/3 -->
+  <rect x="31" y="36" width="38" height="21" fill="#70892E" opacity="0.85"/>
+  <!-- glass outline on top -->
+  <rect x="30" y="25" width="40" height="65" rx="4" fill="none" stroke="#192D06" stroke-width="2.5"/>
+  <!-- ice cubes at bottom -->
+  <rect x="34" y="68" width="10" height="8" rx="2" fill="rgba(200,235,255,0.85)" stroke="#6797A2" stroke-width="1"/>
+  <rect x="47" y="68" width="10" height="8" rx="2" fill="rgba(200,235,255,0.85)" stroke="#6797A2" stroke-width="1"/>
+  <!-- straw -->
+  <line x1="62" y1="10" x2="60" y2="88" stroke="#649D40" stroke-width="3" stroke-linecap="round"/>
+</svg></div>
+      <div class="recipe-step-num">step 7 of 7</div>
+      <div class="recipe-step-title">combine + serve</div>
+      <div class="recipe-step-desc">Pour the matcha mixture into the milk and gently combine. Add ice if serving cold.</div>
+      <button class="recipe-action-btn btn-milk" onclick="recipeNext(7, 'ing-ice', '')">add ice →</button>
+    </div>
+
+    <!-- Progress dots -->
+    <div class="recipe-dots">
+      <div class="recipe-dot" id="dot1"></div>
+      <div class="recipe-dot" id="dot2"></div>
+      <div class="recipe-dot" id="dot3"></div>
+      <div class="recipe-dot" id="dot4"></div>
+      <div class="recipe-dot" id="dot5"></div>
+      <div class="recipe-dot" id="dot6"></div>
+      <div class="recipe-dot" id="dot7"></div>
+    </div>
+
+    <button id="recipeBackBtn" onclick="recipeBack(recipeCurrentStep)" id="recipeBackBtnEl" style="display:none;position:absolute;left:40px;top:50%;transform:translateY(-50%);font-family:'Konkhmer Sleokchher',serif;font-size:10px;color:rgba(0,0,0,0.15);border:1px solid rgba(0,0,0,0.1);border-radius:100px;padding:3px 10px;background:transparent;cursor:pointer;transition:color 0.2s,border-color 0.2s;" onmouseover="this.style.color='#192D06';this.style.borderColor='#192D06';" onmouseout="this.style.color='rgba(0,0,0,0.15)';this.style.borderColor='rgba(0,0,0,0.1)';">← back</button>
+    <div class="recipe-feedback" id="recipeFeedback"></div>
+
+    <!-- Win overlay -->
+    <div id="recipeWinOverlay">
+      <div class="recipe-win-title">your matcha latte is ready!</div>
+      <div class="recipe-win-sub">stamp collected.</div>
+      <button style="border:none;padding:0;background:none;" id="recipeEarnBtn" style="border:none;padding:0;background:none;">
+        <img id="recipeStampImg" style="height:32px;object-fit:contain;" alt="earn my stamp">
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ===== MIX YOUR MATCHA PAGE ===== -->
+  <div id="mixPage">
+    <div class="mix-title">mix your matcha!</div>
+    <div class="mix-sub">press the buttons to add ingredients to your cup!</div>
+    <canvas id="mixCupCanvas" width="260" height="480"></canvas>
+    <div class="mix-ingredients" id="mixIngredients">
+      <button class="mix-ing" data-name="matcha + hot water" data-color="649D40" data-emoji="🍵">
+        <div class="mix-ing-icon" style="background:#e8f5e0;">🍵</div><span>matcha + hot water</span>
+      </button>
+      <button class="mix-ing" data-name="milk" data-color="DEDACD" data-emoji="🥛">
+        <div class="mix-ing-icon" style="background:#f5f2ec;">🥛</div><span>milk</span>
+      </button>
+      <button class="mix-ing" data-name="oat milk" data-color="E8D9B0" data-emoji="🌾">
+        <div class="mix-ing-icon" style="background:#faf5e8;">🌾</div><span>oat milk</span>
+      </button>
+      <button class="mix-ing" data-name="strawberry puree" data-color="F5A0A0" data-emoji="🍓">
+        <div class="mix-ing-icon" style="background:#fde8e8;">🍓</div><span>strawberry puree</span>
+      </button>
+      <button class="mix-ing" data-name="sweetener" data-color="F5E0A0" data-emoji="🍯">
+        <div class="mix-ing-icon" style="background:#fdf8e8;">🍯</div><span>sweetener</span>
+      </button>
+      <button class="mix-ing" data-name="ice" data-color="C8EBFF" data-emoji="🧊">
+        <div class="mix-ing-icon" style="background:#e8f5ff;">🧊</div><span>ice</span>
+      </button>
+    </div>
+    <button class="mix-done-btn" id="mixDoneBtn">done! ✓</button>
+    <div class="mix-overlay" id="mixWinOverlay">
+      <div class="mix-overlay-title">your matcha is ready!</div>
+      <div class="mix-overlay-sub" id="mixWinSub">stamp earned!</div>
+      <button class="mix-btn" id="mixEarnBtn" style="border:none;padding:0;background:none;">
+        <img id="mixStampImg" style="height:32px;object-fit:contain;" alt="earn my stamp">
+      </button>
+    </div>
+  </div>
+
+
+  <!-- ===== TRIVIA PAGE ===== -->
+  <div id="triviaPage">
+    <div class="trivia-title">matcha trivia!</div>
+    <div class="trivia-progress" id="triviaProgress">question 1 of 4</div>
+
+    <div class="trivia-card active" id="tcard1">
+      <div class="trivia-question">what tool is used to whisk matcha?</div>
+      <div class="trivia-answers">
+        <button class="trivia-ans-btn" data-correct="false">metal whisk</button>
+        <button class="trivia-ans-btn" data-correct="true">bamboo whisk (chasen)</button>
+        <button class="trivia-ans-btn" data-correct="false">wooden spoon</button>
+        <button class="trivia-ans-btn" data-correct="false">electric frother</button>
+      </div>
+      <div class="trivia-feedback" id="tfb1">the chasen has been used for centuries in japanese tea ceremony.</div>
+    </div>
+
+    <div class="trivia-card" id="tcard2">
+      <div class="trivia-question">what's the difference between ceremonial and culinary matcha?</div>
+      <div class="trivia-answers">
+        <button class="trivia-ans-btn" data-correct="false">ceremonial is cheaper and darker</button>
+        <button class="trivia-ans-btn" data-correct="true">ceremonial is higher quality and smoother; culinary is more bitter and used for cooking</button>
+        <button class="trivia-ans-btn" data-correct="false">there is no difference</button>
+        <button class="trivia-ans-btn" data-correct="false">culinary is smoother and more expensive</button>
+      </div>
+      <div class="trivia-feedback" id="tfb2">ceremonial grade: sip it. culinary grade: bake with it.</div>
+    </div>
+
+    <div class="trivia-card" id="tcard3">
+      <div class="trivia-question">true or false: matcha has more caffeine than coffee.</div>
+      <div class="trivia-answers">
+        <button class="trivia-ans-btn" data-correct="false">true</button>
+        <button class="trivia-ans-btn" data-correct="true">false — less than coffee, but more than regular green tea</button>
+        <button class="trivia-ans-btn" data-correct="false">they have exactly the same amount</button>
+        <button class="trivia-ans-btn" data-correct="false">it depends on the brand</button>
+      </div>
+      <div class="trivia-feedback" id="tfb3">matcha has ~70mg caffeine per cup vs coffee's ~95mg.</div>
+    </div>
+
+    <div class="trivia-card" id="tcard4">
+      <div class="trivia-question">why does matcha provide more stable energy than coffee?</div>
+      <div class="trivia-answers">
+        <button class="trivia-ans-btn" data-correct="false">it has less sugar</button>
+        <button class="trivia-ans-btn" data-correct="false">it's absorbed faster</button>
+        <button class="trivia-ans-btn" data-correct="true">l-theanine slows caffeine absorption</button>
+        <button class="trivia-ans-btn" data-correct="false">it's served cold</button>
+      </div>
+      <div class="trivia-feedback" id="tfb4">l-theanine + caffeine = calm, focused energy. no jitters!</div>
+    </div>
+
+    <div class="trivia-dots">
+      <div class="trivia-dot" id="tdot1"></div>
+      <div class="trivia-dot" id="tdot2"></div>
+      <div class="trivia-dot" id="tdot3"></div>
+      <div class="trivia-dot" id="tdot4"></div>
+    </div>
+
+    <div class="trivia-overlay" id="triviaStartOverlay" style="display:flex;">
+      <div class="trivia-overlay-title">matcha trivia!</div>
+      <div class="trivia-overlay-sub">4 questions. how well do you know your matcha?</div>
+      <button class="trivia-btn" id="triviaStartBtn">start!</button>
+    </div>
+
+    <div class="trivia-overlay" id="triviaWinOverlay">
+      <div class="trivia-overlay-title" id="triviaWinTitle">matcha master!</div>
+      <div class="trivia-overlay-sub" id="triviaWinSub">stamp earned!</div>
+      <button class="trivia-btn" id="triviaEarnBtn" style="border:none;padding:0;background:none;">
+        <img id="triviaStampImg" style="height:32px;object-fit:contain;" alt="earn my stamp">
+      </button>
+    </div>
+
+    <div class="trivia-overlay" id="triviaLoseOverlay">
+      <div class="trivia-overlay-title">almost!</div>
+      <div class="trivia-overlay-sub" id="triviaLoseSub">get 3/4 to earn the stamp. try again!</div>
+      <button class="trivia-btn" id="triviaRetryBtn">try again</button>
+    </div>
+  </div>
+
+  <!-- ALL STAMPS CONGRATULATIONS OVERLAY -->
+  <div id="allStampsOverlay">
+    <canvas id="fireworksCanvas"></canvas>
+    <div class="congrats-title">🎉 congratulations! 🎉</div>
+    <div class="congrats-sub">you have earned all the stamps!</div>
+    <div class="congrats-sub" style="font-size:15px;color:#649D40;margin-top:4px;">enjoy your free matcha ☕</div>
+    <button class="congrats-close-btn" id="congratsCloseBtn">celebrate!</button>
+  </div>
+
+</div>
+
+<script>
+  // Typewriter for hello,
+  (function() {
+    const el = document.querySelector('.hello-text');
+    const text = 'hello,';
+    // measure full width with a hidden clone
+    const clone = el.cloneNode();
+    clone.style.width = 'auto';
+    clone.style.position = 'fixed';
+    clone.style.visibility = 'hidden';
+    clone.style.animation = 'none';
+    clone.textContent = text;
+    document.body.appendChild(clone);
+    const fullWidth = clone.getBoundingClientRect().width;
+    document.body.removeChild(clone);
+
+    el.textContent = '';
+    el.style.width = '0px';
+    let i = 0;
+    setTimeout(() => {
+      const interval = setInterval(() => {
+        i++;
+        el.textContent = text.slice(0, i);
+        el.style.width = (fullWidth * (i / text.length)) + 'px';
+        if (i >= text.length) {
+          clearInterval(interval);
+          el.style.width = fullWidth + 'px';
+        }
+      }, 100);
+    }, 300);
+  })();
+
+const CUP_SRC = 'cup.png';  document.querySelectorAll('.cup-btn').forEach(btn => {
+    btn.style.backgroundImage = `url('${CUP_SRC}')`;
+    btn.addEventListener('click', () => {
+      const num = btn.getAttribute('data-cup');
+      if (num === '1') {
+        showWhiskPage();
+      } else if (num === '2') {
+        showCatchPage();
+      } else if (num === '3') {
+        showMixPage();
+      } else if (num === '4') {
+        showRecipePage();
+      } else if (num === '5') {
+        showTriviaPage();
+      } else {
+        alert('Cup ' + num + ' clicked!');
+      }
+    });
+  });
+
+  document.getElementById('darkToggle').addEventListener('change', function() {
+    document.body.classList.toggle('dark', this.checked);
+  });
+
+  // Scale canvas to always fit viewport
+  function scaleCanvas() {
+    const canvas = document.getElementById('canvas');
+    const scaleX = window.innerWidth / 1366;
+    const scaleY = window.innerHeight / 768;
+    const scale = Math.min(scaleX, scaleY);
+    canvas.style.transform = 'scale(' + scale + ')';
+  }
+  scaleCanvas();
+  window.addEventListener('resize', scaleCanvas);
+
+  // Add name interaction
+  const addNameBtn = document.getElementById('addNameBtn');
+  const btnGroup = document.getElementById('btnGroup');
+  const nameInputWrap = document.getElementById('nameInputWrap');
+  const nameInput = document.getElementById('nameInput');
+  const nameText = document.getElementById('nameText');
+
+  const confirmBtn = document.getElementById('confirmBtn');
+
+  addNameBtn.addEventListener('click', () => {
+    btnGroup.style.display = 'none';
+    nameInputWrap.style.display = 'flex';
+    nameInput.focus();
+  });
+
+  confirmBtn.addEventListener('click', confirmName);
+
+  function confirmName() {
+    const val = nameInput.value.trim();
+    if (!val) {
+      btnGroup.style.display = 'flex';
+      nameInputWrap.style.display = 'none';
+      return;
+    }
+    nameInputWrap.style.display = 'none';
+    // Set the full greeting with name in hello-text
+    const helloEl = document.querySelector('.hello-text');
+    helloEl.textContent = 'hello, ' + val;
+    helloEl.style.width = 'auto';
+    helloEl.style.overflow = 'visible';
+    // Typewriter for subtitle
+    const subtitle = document.querySelector('.subtitle');
+    const subText = 'welcome to matcha world!! complete all tasks to collect every stamp and earn a free matcha.';
+    subtitle.style.display = 'block';
+    subtitle.style.overflow = 'hidden';
+    subtitle.style.whiteSpace = 'nowrap';
+    subtitle.style.width = '0px';
+    subtitle.textContent = '';
+
+    // measure full width
+    const subClone = subtitle.cloneNode();
+    subClone.style.width = 'auto';
+    subClone.style.position = 'fixed';
+    subClone.style.visibility = 'hidden';
+    subClone.style.overflow = 'visible';
+    subClone.textContent = subText;
+    document.body.appendChild(subClone);
+    const subFullWidth = subClone.getBoundingClientRect().width;
+    document.body.removeChild(subClone);
+
+    let si = 0;
+    const subInterval = setInterval(() => {
+      si++;
+      subtitle.textContent = subText.slice(0, si);
+      subtitle.style.width = (subFullWidth * (si / subText.length)) + 'px';
+      if (si >= subText.length) {
+        clearInterval(subInterval);
+        subtitle.style.width = subFullWidth + 'px';
+      }
+    }, 30);
+  }
+
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') confirmName();
+    if (e.key === 'Escape') {
+      btnGroup.style.display = 'flex';
+      nameInputWrap.style.display = 'none';
+      nameInput.value = '';
+    }
+  });
+
+  // Info button toggle
+  const infoBtn = document.querySelector('.info-btn');
+  const infoBox = document.getElementById('infoBox');
+  infoBtn.addEventListener('click', () => {
+    const isVisible = infoBox.style.display === 'block';
+    infoBox.style.display = isVisible ? 'none' : 'block';
+  });
+
+  // Whisk page
+  function showWhiskPage() {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#whiskPage)').forEach(el => el.style.display = 'none');
+    const wp = document.getElementById('whiskPage');
+    wp.style.display = 'flex';
+  }
+
+  let whiskCount = 0;
+  let whiskDone = false;
+  const WHISK_TOTAL = 50;
+
+  const PINK_CUP = 'pinkcup.png';
+  document.getElementById('earnStampBtn').addEventListener('click', () => {
+    // Go back to home, swap cup 1 to pink with stamp animation
+    const canvas = document.getElementById('canvas');
+    canvas.querySelectorAll(':scope > *:not(#whiskPage)').forEach(el => el.style.display = '');
+    document.getElementById('whiskPage').style.display = 'none';
+
+    // Swap cup-left (button 1) to pink
+    const cup1 = document.querySelector('.cup-left');
+    cup1.style.backgroundImage = `url('${PINK_CUP}')`;
+    cup1.style.backgroundSize = 'contain';
+    cup1.style.backgroundRepeat = 'no-repeat';
+    cup1.style.backgroundPosition = 'center';
+    cup1.style.width = '174px';
+    cup1.style.height = '139px';
+    cup1.classList.remove('wiggling');
+    void cup1.offsetWidth;
+    cup1.classList.add('stamped');
+    setTimeout(() => cup1.classList.remove('stamped'), 700);
+    earnedStamps++;
+    setTimeout(() => checkAllStamps(), 800);
+  });
+
+  document.getElementById('whiskBtn').addEventListener('click', () => {
+    if (whiskDone) return;
+    whiskCount++;
+    document.getElementById('whiskCounter').textContent = whiskCount + '/' + WHISK_TOTAL;
+    document.getElementById('whiskBar').style.width = (whiskCount / WHISK_TOTAL * 100) + '%';
+
+    if (whiskCount === 1) document.getElementById('whiskHint').style.display = 'none';
+
+    // jiggle via will-change isolated transform
+    const img = document.querySelector('#whiskBtn img');
+    img.style.willChange = 'transform';
+    img.style.transform = 'rotate(-5deg)';
+    setTimeout(() => { img.style.transform = 'rotate(5deg)'; }, 60);
+    setTimeout(() => { img.style.transform = 'rotate(-3deg)'; }, 120);
+    setTimeout(() => { img.style.transform = 'rotate(0deg)'; img.style.willChange = 'auto'; }, 180);
+
+    if (whiskCount >= WHISK_TOTAL) {
+      whiskDone = true;
+      document.getElementById('whiskCounter').style.color = '#649D40';
+      document.getElementById('earnStampBtn').style.display = 'block';
+    }
+  });
+
+  // ===== CATCH GAME =====
+  function showCatchPage() {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#catchPage)').forEach(el => el.style.display = 'none');
+    document.getElementById('catchPage').style.display = 'block';
+    resetCatch();
+  }
+
+  // Set stamp image src
+  document.getElementById('catchStampImg').src = document.getElementById('earnStampBtn').querySelector('img').src;
+
+  const CATCH_TOTAL = 15;
+  let catchScore = 0, catchLives = 1, catchRunning = false, catchDrops = [], catchAnimId;
+  let cupX = 683, cupW = 120, cupH = 80;
+  let mouseX = null;
+  const canvas = document.getElementById('catchCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 1366; canvas.height = 768;
+
+  // Cup image
+  const cupImg = new Image();
+  cupImg.src = CUP_SRC;
+
+  function resetCatch() {
+    catchScore = 0; catchLives = 2; catchDrops = []; catchRunning = false;
+    cupX = 683;
+    document.getElementById('catchScore').textContent = '0';
+
+    document.getElementById('catchStartOverlay').style.display = 'flex';
+    document.getElementById('catchWinOverlay').style.display = 'none';
+    document.getElementById('catchLoseOverlay').style.display = 'none';
+    cancelAnimationFrame(catchAnimId);
+  }
+
+  function spawnDrop() {
+    catchDrops.push({
+      x: 80 + Math.random() * 1200,
+      y: -20,
+      r: 10 + Math.random() * 8,
+      speed: 4,
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  let lastSpawn = 0;
+  function catchLoop(ts) {
+    if (!catchRunning) return;
+    ctx.clearRect(0, 0, 1366, 768);
+
+    // Move cup toward mouse
+    if (mouseX !== null) {
+      cupX += (mouseX - cupX) * 0.18;
+    }
+    cupX = Math.max(cupW/2, Math.min(1366 - cupW/2, cupX));
+
+    // Draw cup
+    ctx.drawImage(cupImg, cupX - cupW/2, 768 - cupH - 30, cupW, cupH);
+
+    // Spawn drops
+    if (ts - lastSpawn > 2200) { spawnDrop(); lastSpawn = ts; }
+
+    // Draw & move drops
+    let missed = false;
+    catchDrops = catchDrops.filter(d => {
+      d.y += d.speed;
+      d.x += Math.sin(d.wobble + d.y * 0.03) * 0.8;
+
+      // Draw matcha drop
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.r * 0.7, d.r, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#4a7c3f';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(d.x - d.r*0.2, d.y - d.r*0.3, d.r*0.25, d.r*0.18, -0.5, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+
+      // Catch check
+      const cupTop = 768 - cupH - 30;
+      if (d.y + d.r >= cupTop && d.y - d.r <= cupTop + cupH * 0.4 &&
+          d.x >= cupX - cupW/2 && d.x <= cupX + cupW/2) {
+        catchScore++;
+        document.getElementById('catchScore').textContent = catchScore;
+        if (catchScore >= CATCH_TOTAL) { endCatch('win'); return false; }
+        return false;
+      }
+
+      // Missed — drop passed the bottom
+      if (d.y > 768 + 20) {
+        if (catchRunning) {
+          catchRunning = false;
+      
+          setTimeout(() => endCatch('lose'), 200);
+        }
+        return false;
+      }
+      return true;
+    });
+
+    if (catchRunning) {
+      catchAnimId = requestAnimationFrame(catchLoop);
+    }
+  }
+
+  function endCatch(result) {
+    catchRunning = false;
+    cancelAnimationFrame(catchAnimId);
+    ctx.clearRect(0, 0, 1366, 768);
+    if (result === 'win') {
+      document.getElementById('catchWinOverlay').style.display = 'flex';
+    } else {
+      document.getElementById('catchLoseOverlay').style.display = 'flex';
+    }
+  }
+
+  document.getElementById('catchStartBtn').addEventListener('click', () => {
+    document.getElementById('catchStartOverlay').style.display = 'none';
+    catchRunning = true;
+    lastSpawn = 0;
+    requestAnimationFrame(catchLoop);
+  });
+
+  document.getElementById('catchRetryBtn').addEventListener('click', () => {
+    catchScore = 0; catchLives = 1; catchDrops = []; cupX = 683;
+    document.getElementById('catchScore').textContent = '0';
+
+    document.getElementById('catchLoseOverlay').style.display = 'none';
+    document.getElementById('catchStartOverlay').style.display = 'none';
+    document.getElementById('catchWinOverlay').style.display = 'none';
+    ctx.clearRect(0, 0, 1366, 768);
+    catchRunning = true;
+    lastSpawn = 0;
+    requestAnimationFrame(catchLoop);
+  });
+
+  document.getElementById('catchEarnBtn').addEventListener('click', () => {
+    // Return home, stamp cup 2 (top center)
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#catchPage)').forEach(el => el.style.display = '');
+    document.getElementById('catchPage').style.display = 'none';
+    const cup2 = document.querySelector('.cup-top');
+    cup2.style.backgroundImage = `url('${PINK_CUP}')`;
+    cup2.style.backgroundSize = 'contain';
+    cup2.style.backgroundRepeat = 'no-repeat';
+    cup2.style.backgroundPosition = 'center';
+    cup2.classList.add('stamped');
+    setTimeout(() => cup2.classList.remove('stamped'), 700);
+    earnedStamps++;
+    setTimeout(() => checkAllStamps(), 800);
+    // Hide the earn button from catch page so emoji is gone
+    document.getElementById('catchWinOverlay').style.display = 'none';
+  });
+
+  // Mouse control
+  document.getElementById('catchPage').addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = 1366 / rect.width;
+    mouseX = (e.clientX - rect.left) * scaleX;
+  });
+
+  // Arrow key control
+  document.addEventListener('keydown', e => {
+    if (!catchRunning) return;
+    if (e.key === 'ArrowLeft')  cupX -= 40;
+    if (e.key === 'ArrowRight') cupX += 40;
+  });
+
+  // ===== RECIPE PAGE =====
+  function showRecipePage() {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#recipePage)').forEach(el => el.style.display = 'none');
+    document.getElementById('recipePage').style.display = 'block';
+    // Reset steps
+    for (let i = 1; i <= 7; i++) {
+      const s = document.getElementById('step' + i);
+      if (s) s.classList.toggle('active', i === 1);
+    }
+    ['ing-water','ing-chasen','ing-matcha','ing-milk','ing-ice'].forEach(id => {
+      document.getElementById(id).classList.remove('used');
+    });
+    for (let i = 1; i <= 7; i++) {
+      const d = document.getElementById('dot' + i);
+      if (d) d.classList.remove('done');
+    }
+    const sr = document.getElementById('sweetenerReveal');
+    if (sr) sr.style.display = 'none';
+    const sb = document.getElementById('sweetenerBtn');
+    if (sb) sb.classList.remove('revealed');
+    document.getElementById('recipeWinOverlay').style.display = 'none';
+    document.getElementById('recipeBackBtn').style.display = 'none';
+    recipeCurrentStep = 1;
+  }
+
+  function toggleSweetener() {
+    const reveal = document.getElementById('sweetenerReveal');
+    const btn = document.getElementById('sweetenerBtn');
+    const isShown = reveal.style.display === 'block';
+    reveal.style.display = isShown ? 'none' : 'block';
+    btn.textContent = isShown ? '+ optional: add sweetener' : '− optional: add sweetener';
+    btn.classList.toggle('revealed', !isShown);
+  }
+
+  document.getElementById('recipeStampImg').src = document.getElementById('earnStampBtn').querySelector('img').src;
+
+  let recipeCurrentStep = 1;
+
+  function recipeBack(step) {
+    document.getElementById('step' + step).classList.remove('active');
+    document.getElementById('step' + (step-1)).classList.add('active');
+    document.getElementById('dot' + (step-1)).classList.remove('done');
+    recipeCurrentStep = step - 1;
+    document.getElementById('recipeBackBtn').style.display = recipeCurrentStep > 1 ? 'block' : 'none';
+  }
+
+  function recipeNext(step, ingId, feedback) {
+    document.getElementById(ingId).classList.add('used');
+    document.getElementById('dot' + step).classList.add('done');
+    if (feedback) {
+      const fb = document.getElementById('recipeFeedback');
+      fb.textContent = feedback;
+      fb.classList.add('show');
+      setTimeout(() => fb.classList.remove('show'), 1200);
+    }
+    setTimeout(() => {
+      document.getElementById('step' + step).classList.remove('active');
+      if (step < 7) {
+        document.getElementById('step' + (step+1)).classList.add('active');
+        recipeCurrentStep = step + 1;
+        document.getElementById('recipeBackBtn').style.display = 'block';
+      } else {
+        document.getElementById('recipeWinOverlay').style.display = 'flex';
+      }
+    }, 400);
+  }
+
+  document.getElementById('recipeEarnBtn').addEventListener('click', () => {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#recipePage)').forEach(el => el.style.display = '');
+    document.getElementById('recipePage').style.display = 'none';
+    document.getElementById('recipeWinOverlay').style.display = 'none';
+    document.getElementById('recipeBackBtn').style.display = 'none';
+    recipeCurrentStep = 1;
+    const cup4 = document.querySelector('.cup-btm-r');
+    cup4.style.backgroundImage = `url('${PINK_CUP}')`;
+    cup4.style.backgroundSize = 'contain';
+    cup4.style.backgroundRepeat = 'no-repeat';
+    cup4.style.backgroundPosition = 'center';
+    cup4.classList.add('stamped');
+    setTimeout(() => cup4.classList.remove('stamped'), 700);
+    earnedStamps++;
+    setTimeout(() => checkAllStamps(), 800);
+  });
+
+  // ===== MIX YOUR MATCHA =====
+  document.getElementById('mixStampImg').src = document.getElementById('earnStampBtn').querySelector('img').src;
+
+  let mixLayers = [];
+
+  function showMixPage() {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#mixPage)').forEach(el => el.style.display = 'none');
+    document.getElementById('mixPage').style.display = 'block';
+    document.getElementById('mixWinOverlay').style.display = 'none';
+    mixLayers = [];
+    mixHasIce = false;
+    document.querySelectorAll('.mix-ing').forEach(el => el.classList.remove('added'));
+    document.getElementById('mixDoneBtn').classList.remove('visible');
+    mixDraw();
+  }
+
+  function hexToRgb(hex) {
+    return { r: parseInt(hex.slice(0,2),16), g: parseInt(hex.slice(2,4),16), b: parseInt(hex.slice(4,6),16) };
+  }
+
+  function mixDraw() {
+    const canvas = document.getElementById('mixCupCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 260, 480);
+    // Plastic cup shape — wider at top, narrower at bottom
+    const cx = 130, topY = 80, botY = 350;
+    const topW = 190, botW = 130, rimH = 0;
+
+    // Helper to get x-width at a given y
+    function cupXAt(y) {
+      const t = (y - topY) / (botY - topY);
+      return (topW + (botW - topW) * t) / 2;
+    }
+
+    // Draw fill layers first (clipped inside cup shape)
+    const n = mixLayers.length;
+    if (n > 0) {
+      // Define clip path as cup interior
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - topW/2 + 4, topY + rimH);
+      ctx.lineTo(cx + topW/2 - 4, topY + rimH);
+      ctx.lineTo(cx + botW/2, botY - 6);
+      ctx.lineTo(cx - botW/2, botY - 6);
+      ctx.closePath();
+      ctx.clip();
+
+      const totalH = botY - topY - rimH;
+      const lh = totalH / n;
+      mixLayers.forEach((layer, i) => {
+        const {r,g,b} = hexToRgb(layer.color);
+        const y1 = botY - (i+1)*lh - 6;
+        const y2 = botY - i*lh - 6;
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(cx - topW/2, y1, topW, y2 - y1);
+        ctx.globalAlpha = 1;
+      });
+      ctx.restore();
+    }
+
+    // Cup body outline
+    ctx.beginPath();
+    ctx.moveTo(cx - topW/2, topY + rimH);
+    ctx.lineTo(cx + topW/2, topY + rimH);
+    ctx.lineTo(cx + botW/2, botY);
+    ctx.quadraticCurveTo(cx, botY + 10, cx - botW/2, botY);
+    ctx.closePath();
+    ctx.strokeStyle = '#192D06'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(240,248,255,0.15)'; ctx.fill();
+
+    // Rim top ellipse (outer)
+    ctx.beginPath();
+    ctx.ellipse(cx, topY + rimH, topW/2, rimH, 0, 0, Math.PI*2);
+    ctx.strokeStyle = '#192D06'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+
+
+
+    // Bottom base ellipse
+    ctx.beginPath();
+    ctx.ellipse(cx, botY + 4, botW/2 - 4, 5, 0, 0, Math.PI*2);
+    ctx.strokeStyle = '#192D06'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Ice cubes (no color layer, just cubes)
+    if (mixHasIce) {
+      [[cx-50,botY-50],[cx+20,botY-70],[cx-10,botY-90]].forEach(([ix,iy]) => {
+        ctx.beginPath();
+        ctx.roundRect(ix, iy, 28, 22, 4);
+        ctx.fillStyle = 'rgba(200,235,255,0.8)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(150,200,240,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+      });
+    }
+
+    // Labels
+    if (n > 0) {
+      ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      mixLayers.forEach((layer, i) => {
+        const lh3 = (botY - topY - rimH) / n;
+        ctx.fillText(layer.emoji+' '+layer.name, cx, botY - (i+0.5)*lh3 - 6 + 4);
+      });
+    }
+  }
+
+  let mixHasIce = false;
+
+  document.querySelectorAll('.mix-ing').forEach(ing => {
+    ing.addEventListener('click', () => {
+      const name = ing.dataset.name;
+      if (name === 'ice') {
+        mixHasIce = !mixHasIce;
+        ing.classList.toggle('added', mixHasIce);
+      } else {
+        const idx = mixLayers.findIndex(l => l.name === name);
+        if (idx === -1) {
+          mixLayers.push({ name, color: ing.dataset.color, emoji: ing.dataset.emoji });
+          ing.classList.add('added');
+        } else {
+          mixLayers.splice(idx, 1);
+          ing.classList.remove('added');
+        }
+      }
+      mixDraw();
+      document.getElementById('mixDoneBtn').classList.toggle('visible', mixLayers.length > 0 || mixHasIce);
+    });
+  });
+
+  document.getElementById('mixDoneBtn').addEventListener('click', () => {
+    const names = mixLayers.map(l => l.name).join(', ');
+    document.getElementById('mixWinSub').textContent = 'your blend: ' + names + '. stamp earned!';
+    document.getElementById('mixWinOverlay').style.display = 'flex';
+  });
+
+  document.getElementById('mixEarnBtn').addEventListener('click', () => {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#mixPage)').forEach(el => el.style.display = '');
+    document.getElementById('mixPage').style.display = 'none';
+    const cup3 = document.querySelector('.cup-right');
+    cup3.style.backgroundImage = `url('${PINK_CUP}')`;
+    cup3.style.backgroundSize = 'contain';
+    cup3.style.backgroundRepeat = 'no-repeat';
+    cup3.style.backgroundPosition = 'center';
+    cup3.classList.add('stamped');
+    setTimeout(() => cup3.classList.remove('stamped'), 700);
+    earnedStamps++;
+    setTimeout(() => checkAllStamps(), 800);
+  });
+
+  // Toggle i button
+  document.getElementById('toggleInfoBox').innerHTML =
+  '<img src="info-2.png" style="display:block;width:320px;height:auto;" alt="info">';
+
+  document.getElementById('toggleInfoBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const box = document.getElementById('toggleInfoBox');
+    box.style.display = box.style.display === 'block' ? 'none' : 'block';
+  });
+
+  document.addEventListener('click', () => {
+    const box = document.getElementById('toggleInfoBox');
+    if (box) box.style.display = 'none';
+  });
+
+  // ===== MATCHA TRIVIA =====
+  document.getElementById('triviaStampImg').src = document.getElementById('earnStampBtn').querySelector('img').src;
+  let triviaCurrent = 1, triviaCorrect = 0, triviaAnswered = false;
+
+  function showTriviaPage() {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#triviaPage)').forEach(el => el.style.display = 'none');
+    document.getElementById('triviaPage').style.display = 'block';
+    document.getElementById('triviaStartOverlay').style.display = 'flex';
+    document.getElementById('triviaWinOverlay').style.display = 'none';
+    document.getElementById('triviaLoseOverlay').style.display = 'none';
+    triviaReset();
+  }
+
+  function triviaReset() {
+    triviaCurrent = 1; triviaCorrect = 0; triviaAnswered = false;
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById('tcard' + i).classList.toggle('active', i === 1);
+      document.getElementById('tdot' + i).className = 'trivia-dot';
+      document.getElementById('tfb' + i).classList.remove('show');
+      document.getElementById('tcard' + i).querySelectorAll('.trivia-ans-btn').forEach(b => {
+        b.classList.remove('correct', 'wrong'); b.disabled = false;
+      });
+    }
+    document.getElementById('triviaProgress').textContent = 'question 1 of 4';
+  }
+
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('tcard' + i).querySelectorAll('.trivia-ans-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (triviaAnswered) return;
+        triviaAnswered = true;
+        const correct = btn.dataset.correct === 'true';
+        document.getElementById('tcard' + triviaCurrent).querySelectorAll('.trivia-ans-btn').forEach(b => {
+          b.disabled = true;
+          if (b.dataset.correct === 'true') b.classList.add('correct');
+        });
+        if (!correct) btn.classList.add('wrong');
+        else triviaCorrect++;
+        document.getElementById('tdot' + triviaCurrent).classList.add(correct ? 'correct' : 'wrong');
+        document.getElementById('tfb' + triviaCurrent).classList.add('show');
+        setTimeout(() => {
+          if (triviaCurrent < 4) {
+            document.getElementById('tcard' + triviaCurrent).classList.remove('active');
+            triviaCurrent++;
+            document.getElementById('tcard' + triviaCurrent).classList.add('active');
+            document.getElementById('triviaProgress').textContent = 'question ' + triviaCurrent + ' of 4';
+            triviaAnswered = false;
+          } else {
+            setTimeout(() => {
+              if (triviaCorrect >= 3) {
+                document.getElementById('triviaWinTitle').textContent = triviaCorrect === 4 ? 'matcha master!' : 'well done!';
+                document.getElementById('triviaWinSub').textContent = triviaCorrect + '/4 correct. stamp earned!';
+                document.getElementById('triviaWinOverlay').style.display = 'flex';
+              } else {
+                document.getElementById('triviaLoseSub').textContent = triviaCorrect + '/4 correct. you need 3 to earn the stamp!';
+                document.getElementById('triviaLoseOverlay').style.display = 'flex';
+              }
+            }, 400);
+          }
+        }, 1200);
+      });
+    });
+  }
+
+  document.getElementById('triviaStartBtn').addEventListener('click', () => {
+    document.getElementById('triviaStartOverlay').style.display = 'none';
+    triviaReset();
+  });
+  document.getElementById('triviaRetryBtn').addEventListener('click', () => {
+    document.getElementById('triviaLoseOverlay').style.display = 'none';
+    triviaReset();
+  });
+  document.getElementById('triviaEarnBtn').addEventListener('click', () => {
+    document.getElementById('canvas').querySelectorAll(':scope > *:not(#triviaPage)').forEach(el => el.style.display = '');
+    document.getElementById('triviaPage').style.display = 'none';
+    const cup5 = document.querySelector('.cup-btm-l');
+    cup5.style.backgroundImage = `url('${PINK_CUP}')`;
+    cup5.style.backgroundSize = 'contain';
+    cup5.style.backgroundRepeat = 'no-repeat';
+    cup5.style.backgroundPosition = 'center';
+    cup5.classList.add('stamped');
+    setTimeout(() => cup5.classList.remove('stamped'), 700);
+    earnedStamps++;
+    setTimeout(() => checkAllStamps(), 800);
+  });
+
+  // ===== ALL STAMPS TRACKING =====
+  let earnedStamps = 0;
+  const TOTAL_STAMPS = 5;
+
+  function checkAllStamps() {
+    if (earnedStamps >= TOTAL_STAMPS) {
+      showCongratsOverlay();
+    }
+  }
+
+  function showCongratsOverlay() {
+    const overlay = document.getElementById('allStampsOverlay');
+    overlay.classList.add('show');
+    startFireworks();
+  }
+
+  document.getElementById('congratsCloseBtn').addEventListener('click', () => {
+    const overlay = document.getElementById('allStampsOverlay');
+    overlay.classList.remove('show');
+    stopFireworks();
+  });
+
+  // ===== FIREWORKS ENGINE =====
+  let fireworksAnimFrame = null;
+  let fireworksCtx = null;
+  let particles = [];
+
+  function startFireworks() {
+    const canvas = document.getElementById('fireworksCanvas');
+    canvas.width = 1366;
+    canvas.height = 768;
+    fireworksCtx = canvas.getContext('2d');
+    particles = [];
+    launchBurst();
+    animateFireworks();
+  }
+
+  function stopFireworks() {
+    if (fireworksAnimFrame) {
+      cancelAnimationFrame(fireworksAnimFrame);
+      fireworksAnimFrame = null;
+    }
+    const canvas = document.getElementById('fireworksCanvas');
+    if (fireworksCtx) fireworksCtx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = [];
+  }
+
+  function launchBurst() {
+    const colors = ['#97C980','#649D40','#2E7522','#e8f0d8','#40551D','#ffeb80','#ffcc00','#ff88aa','#88ccff'];
+    const cx = 200 + Math.random() * 966;
+    const cy = 100 + Math.random() * 400;
+    for (let i = 0; i < 80; i++) {
+      const angle = (i / 80) * Math.PI * 2;
+      const speed = 2 + Math.random() * 6;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        size: 3 + Math.random() * 4,
+        decay: 0.012 + Math.random() * 0.01,
+        gravity: 0.08
+      });
+    }
+    // Schedule next burst
+    if (fireworksAnimFrame !== null) {
+      setTimeout(() => { if (fireworksAnimFrame !== null) launchBurst(); }, 600 + Math.random() * 400);
+    }
+  }
+
+  function animateFireworks() {
+    const canvas = document.getElementById('fireworksCanvas');
+    fireworksCtx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = particles.filter(p => p.alpha > 0.02);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.vx *= 0.98;
+      p.alpha -= p.decay;
+      fireworksCtx.save();
+      fireworksCtx.globalAlpha = p.alpha;
+      fireworksCtx.fillStyle = p.color;
+      fireworksCtx.beginPath();
+      fireworksCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      fireworksCtx.fill();
+      fireworksCtx.restore();
+    });
+    fireworksAnimFrame = requestAnimationFrame(animateFireworks);
+  }
+</script>
+</body>
+</html>
